@@ -322,6 +322,29 @@ async function flushPending(){
   return true;
 }
 
+
+/* ================= one-time import of past sessions =================
+   Sessions logged in Form cards before this app existed. Each one is merged into
+   GitHub once per device: only empty exercises, notes and duration are filled in —
+   nothing already saved is overwritten. */
+const SEED={guillem:{"2026-12-14-U.json":{date:"2026-12-14",type:"U",dur:50,
+  sets:{"c-chest":[{w:10,r:10},{w:10,r:10},{w:10,r:8}],"c-pull":[{w:27,r:10},{w:27,r:12},{w:27,r:10}],"c-shoulder":[{w:10,r:10},{w:10,r:10},{w:10,r:10}],"c-pec":[{w:39,r:10},{w:39,r:10},{w:39,r:10}],"c-crunch":[{w:36,r:10},{w:36,r:10},{w:36,r:10}]},
+  notes:{"c-chest":"Upper arms not the chest — fait sur la presse pectorale Skelcore chargée en disques, pas sur le développé couché","c-crunch":"Remplacé par abdominal crunch machine car machine pleine","c-curl":"Non fait machine pleine","c-pec":"Pec dec unavailable, pec fly instead","c-pull":"Néant","c-push":"Non fait machine pleine","c-row":"Non fait","c-shoulder":"More on the right arm, lower shoulder and neck"},
+  done:{_warm:true,_session:true}}}};
+async function applySeed(){
+  const seeds=SEED[profile]; if(!seeds) return;
+  for(const name of Object.keys(seeds)){
+    const flag="muscu-seed-"+profile+"-"+name; if(store.get(flag)==="1") continue;
+    const m=name.match(NAME_RE), seedS=normalize(seeds[name],m[1],m[2]);
+    const cur=S.cache[name]?normalize(S.cache[name].data,m[1],m[2]):emptySession(m[1],m[2]);
+    let changed=false;
+    for(const k of Object.keys(seedS.sets)){const has=cur.sets[k]&&cur.sets[k].some(v=>v.w!==null||v.r!==null);if(!has){cur.sets[k]=seedS.sets[k];changed=true}}
+    for(const k of Object.keys(seedS.notes)) if(!cur.notes[k]){cur.notes[k]=seedS.notes[k];changed=true}
+    for(const k of Object.keys(seedS.done)) if(!cur.done[k]){cur.done[k]=true;changed=true}
+    if(cur.dur===null&&seedS.dur!==null){cur.dur=seedS.dur;changed=true}
+    try{if(changed)await writeSession(name,cur);store.set(flag,"1")}catch(e){}
+  }
+}
 /* ================= session model ================= */
 const prog=()=>PROGRAMS[profile];
 const fileName=(date,type)=>date+"-"+type+".json";
@@ -562,6 +585,7 @@ async function start(){
   setStat($("s-stat"),"Syncing with GitHub…");
   await flushPending();
   const ok=await sync();
+  if(ok) await applySeed();
   if(!S.dirty&&!$("s-list").contains(document.activeElement)) openSession(S.cur.date,pickType(S.cur.date));
   setStat($("s-stat"),ok?(Object.keys(pending()).length?"Some changes still waiting to reach GitHub":"Up to date with GitHub ✓"):"Offline — showing what's saved on this phone",ok?"ok":"err");
   if(S.view==="history") renderHistory();

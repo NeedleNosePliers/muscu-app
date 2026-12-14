@@ -90,6 +90,7 @@ li:has(.line input:checked) .nm{text-decoration:line-through;color:var(--mut)}
 .legend{display:flex;flex-wrap:wrap;gap:4px 14px;margin:-4px 0 0}
 .legend span{display:inline-flex;align-items:center;gap:6px}
 .dot{display:inline-block;width:10px;height:10px;border-radius:5px;background:var(--tc)}
+.wklab{margin:0;font-stretch:72%;font-weight:800;font-size:20px}
 /* history */
 .hr{display:flex;flex-wrap:wrap;gap:2px 12px;align-items:baseline;padding:10px 0;border-top:1px solid var(--line)}
 .hr:first-child{border-top:0}
@@ -137,6 +138,7 @@ li:has(.line input:checked) .nm{text-decoration:line-through;color:var(--mut)}
     </nav>
 
     <div id="p-session" class="stack">
+      <p class="wklab" id="s-wklab"></p>
       <div class="week" id="s-week" aria-label="This week"></div>
       <p class="small muted legend" id="s-legend"></p>
       <div class="card">
@@ -442,6 +444,10 @@ function renderWeek(){
   const o=prog().order;
   $("s-legend").innerHTML='<span class="t-'+o[0]+'"><i class="dot"></i>'+esc(prog().types[o[0]].label.split(" ·")[0])+'</span><span class="t-'+o[1]+'"><i class="dot"></i>'+esc(prog().types[o[1]].label.split(" ·")[0])+'</span><span class="t-S"><i class="dot"></i>Stretching</span><span>✓ done</span>';
   const plan=weekPlan(S.cur.date), today=iso(new Date());
+  // Same naming as Form cards: week 1 = Upper · Legs · Upper, week 2 = Legs · Upper · Legs
+  const gym=plan.filter(x=>x.type&&x.type!=="S");
+  $("s-wklab").textContent=(prog().gymDays&&gym.length)?(gym[0].type===o[0]?"Week 1":"Week 2")+" · "+gym.map(x=>prog().types[x.type].label.split(" ·")[0]).join(" · "):"";
+  $("s-wklab").hidden=!$("s-wklab").textContent;
   $("s-week").innerHTML=plan.map((x,i)=>{
     const n=x.type?fileName(x.date,x.type):null, dat=n&&S.cache[n]?normalize(S.cache[n].data,x.date,x.type):null;
     const done=!!(dat&&(dat.done._session||(x.type==="S"?Object.keys(dat.done).length:Object.keys(dat.sets).length)));

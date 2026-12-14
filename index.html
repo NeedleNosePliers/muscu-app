@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#d9400f">
+<title>Muscu</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#131415);--card:light-dark(#f2f1ee,#1d1e20);--ink:light-dark(#141414,#ecebe8);
+  --mut:light-dark(#575b5f,#a4a9ae);--line:light-dark(#dcdbd7,#33363a);--steel:light-dark(#a3a8ad,#646b71);
+  --acc:light-dark(#d9400f,#ff6c3e);--ok:light-dark(#1f7a4a,#5cc98d)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Archivo",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.wrap{max-width:760px;margin:0 auto;padding:16px max(4vw,16px) 170px}
+header.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+h1{font-stretch:72%;font-weight:800;font-size:34px;line-height:1;margin:0}
+h2{font-stretch:72%;font-weight:800;font-size:26px;line-height:1.1;margin:0}
+h3{font-stretch:72%;font-weight:700;font-size:20px;margin:0}
+p{margin:0}
+.who{margin-left:auto;font-weight:700;color:var(--acc)}
+.muted{color:var(--mut)}.small{font-size:14px}
+nav.tabs{display:flex;gap:6px;margin:14px 0}
+.tab{flex:1;min-height:44px;border:0;border-radius:22px;background:var(--card);color:var(--ink);font:600 15px "Archivo",system-ui,sans-serif;cursor:pointer}
+.tab[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.card{background:var(--card);border-radius:8px;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.stack{display:flex;flex-direction:column;gap:12px}
+.row{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+.btn{min-height:44px;padding:0 18px;border-radius:22px;border:0;background:var(--acc);color:#fff;font:600 15px "Archivo",system-ui,sans-serif;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--steel)}
+.btn.link{background:transparent;color:var(--mut);padding:0 4px;text-decoration:underline;text-underline-offset:3px}
+.btn:disabled{opacity:.5;cursor:default}
+input[type=text],input[type=password],input[type=number],input[type=date],textarea{font:16px "Archivo",system-ui,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--steel);border-radius:8px;min-height:44px;padding:0 10px;width:100%}
+textarea{padding:8px 10px;min-height:120px;font:13px ui-monospace,monospace}
+input[type=number]{-moz-appearance:textfield}
+input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none}
+label.f{display:flex;flex-direction:column;gap:4px;font-weight:600;font-size:14px}
+.stat{font-size:14px;color:var(--mut)}
+.stat.err{color:var(--acc);font-weight:600}.stat.ok{color:var(--ok);font-weight:600}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.pick{min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--steel);background:transparent;color:var(--ink);font:600 15px "Archivo",system-ui,sans-serif;cursor:pointer}
+.pick[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.sugg{font-size:14px;color:var(--mut)}
+/* session list */
+.list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.list>li{border-top:1px solid var(--line)}
+.list>li:first-child{border-top:0}
+.line{display:flex;align-items:center;gap:10px;min-height:48px}
+.line input[type=checkbox]{width:22px;height:22px;accent-color:var(--acc);margin:0;flex:none}
+.exb{flex:1;display:grid;grid-template-columns:30px minmax(0,1fr) auto 14px;align-items:center;gap:2px 10px;border:0;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer;padding:6px 0;min-height:48px}
+.pp{font-weight:700;color:var(--acc);font-size:14px}
+.ds{font-size:14px;color:var(--mut);white-space:nowrap}
+.car{color:var(--mut);font-size:12px}
+.exb[aria-expanded=true] .car{transform:rotate(180deg)}
+li:has(.line input:checked) .nm{text-decoration:line-through;color:var(--mut)}
+.plain{flex:1;padding:12px 0}
+.panel{padding:2px 0 14px 32px;display:flex;flex-direction:column;gap:8px}
+.cue{font-size:14px}
+.last{font-size:14px;color:var(--mut)}
+.lnote{font-style:italic}
+.up{align-self:flex-start;font-size:12.5px;font-weight:700;color:#fff;background:var(--acc);border-radius:10px;padding:1px 8px}
+.sets{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}
+.sx{display:grid;grid-template-columns:3.4em minmax(0,1fr) minmax(0,1fr);gap:6px;align-items:center}
+.sx.one{grid-template-columns:3.4em minmax(0,1fr)}
+.sx b{font-size:13px;color:var(--mut);font-weight:600}
+.nt{display:grid;grid-template-columns:3.4em minmax(0,1fr);gap:6px;align-items:center}
+.nt span{font-size:13px;color:var(--mut);font-weight:600}
+.dur{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.dur input{width:6em}
+@media(max-width:600px){.exb{grid-template-columns:28px minmax(0,1fr) 14px}.exb .ds{grid-column:2;grid-row:2}.exb .car{grid-column:3;grid-row:1}.panel{padding-left:0}}
+/* history */
+.hr{display:flex;flex-wrap:wrap;gap:2px 12px;align-items:baseline;padding:10px 0;border-top:1px solid var(--line)}
+.hr:first-child{border-top:0}
+.hd{font-weight:700}
+.hs{font-size:14px;color:var(--mut);flex:1 1 220px}
+/* timer */
+.timer{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);z-index:20;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px 8px;background:var(--ink);color:var(--bg);border-radius:16px;padding:8px 10px;box-shadow:0 6px 24px rgba(0,0,0,.28);width:min(640px,calc(100% - 24px))}
+.timer.end{background:var(--acc);color:#fff}
+.tv{font-stretch:72%;font-weight:800;font-size:30px;line-height:1;font-variant-numeric:tabular-nums;min-width:3.4ch;text-align:center}
+.tb{min-height:44px;min-width:44px;padding:0 12px;border-radius:12px;border:0;background:color-mix(in srgb,currentColor 16%,transparent);color:inherit;font:600 15px "Archivo",system-ui,sans-serif;cursor:pointer}
+.tb.on{background:var(--bg);color:var(--ink)}
+.tgo{background:var(--acc);color:#fff}
+.timer.end .tgo{background:#fff;color:var(--acc)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <h1>Muscu</h1>
+    <span class="who" id="who"></span>
+  </header>
+
+  <!-- first run -->
+  <section id="v-setup" class="stack" hidden>
+    <p class="muted">Set up this phone once.</p>
+    <div class="card">
+      <h3>1. Who is training on this phone?</h3>
+      <div class="seg" id="setup-who"></div>
+    </div>
+    <div class="card">
+      <h3>2. GitHub key</h3>
+      <p class="small muted">Paste the key that starts with <b>github_pat_</b>. It stays on this phone only.</p>
+      <input type="password" id="setup-token" autocomplete="off" spellcheck="false" placeholder="github_pat_…">
+      <div class="row"><button class="btn" id="setup-go" type="button">Save and test</button><span class="stat" id="setup-stat" aria-live="polite"></span></div>
+    </div>
+  </section>
+
+  <!-- main -->
+  <section id="v-main" hidden>
+    <nav class="tabs" aria-label="Views">
+      <button class="tab" type="button" data-view="session" aria-pressed="true">Session</button>
+      <button class="tab" type="button" data-view="history" aria-pressed="false">History</button>
+      <button class="tab" type="button" data-view="settings" aria-pressed="false">Settings</button>
+    </nav>
+
+    <div id="p-session" class="stack">
+      <div class="card">
+        <div class="row">
+          <input type="date" id="s-date" style="width:auto">
+          <div class="seg" id="s-types"></div>
+        </div>
+        <p class="sugg" id="s-sugg"></p>
+        <p class="stat" id="s-stat" aria-live="polite"></p>
+      </div>
+      <div class="card"><ul class="list" id="s-list"></ul></div>
+      <div class="card">
+        <div class="dur"><label for="s-dur"><b>Session length</b></label><input type="number" inputmode="numeric" min="0" step="1" id="s-dur" placeholder="–"><span class="muted">min</span></div>
+        <div class="row"><button class="btn" id="s-done" type="button">✓ Mark session as done</button></div>
+      </div>
+    </div>
+
+    <div id="p-history" class="stack" hidden>
+      <div class="card"><div id="h-list"><p class="muted small">Loading…</p></div></div>
+    </div>
+
+    <div id="p-settings" class="stack" hidden>
+      <div class="card">
+        <h3>Profile</h3>
+        <div class="seg" id="set-who"></div>
+        <p class="small muted">Each person's sessions go to their own folder in muscu-data.</p>
+      </div>
+      <div class="card">
+        <h3>GitHub key</h3>
+        <input type="password" id="set-token" autocomplete="off" spellcheck="false" placeholder="github_pat_…">
+        <div class="row"><button class="btn" id="set-save" type="button">Save and test</button><span class="stat" id="set-stat" aria-live="polite"></span></div>
+      </div>
+      <div class="card">
+        <h3>Import from Form cards</h3>
+        <p class="small muted">In Form cards, tap “Copy my log”, paste here, then import. Sessions already on GitHub are left as they are.</p>
+        <textarea id="imp-text" spellcheck="false" placeholder='{"exported": …, "sessions": { … }}'></textarea>
+        <div class="row"><button class="btn" id="imp-go" type="button">Import</button><span class="stat" id="imp-stat" aria-live="polite"></span></div>
+      </div>
+      <div class="card">
+        <h3>Backup</h3>
+        <p class="small muted">Copies every session of this profile as text.</p>
+        <div class="row"><button class="btn ghost" id="exp-go" type="button">Copy my sessions</button><span class="stat" id="exp-stat" aria-live="polite"></span></div>
+        <textarea id="exp-text" readonly hidden></textarea>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="timer" id="timer" role="region" aria-label="Rest timer" hidden>
+  <span class="small" style="opacity:.75">Rest</span>
+  <output class="tv" id="tv">1:30</output>
+  <button type="button" class="tb tps" data-s="60">60 s</button>
+  <button type="button" class="tb tps" data-s="90">90 s</button>
+  <button type="button" class="tb tps" data-s="120">2 min</button>
+  <button type="button" class="tb tgo" id="tgo">Start</button>
+  <button type="button" class="tb" id="trs">Reset</button>
+  <span class="sr" id="tlive" aria-live="polite"></span>
+</div>
+
+<script>
+{
+/* ================= settings ================= */
+const OWNER="NeedleNosePliers", REPO="muscu-data";
+
+/* ================= programs =================
+   exercise: [id, pair, name, sets, low, high, mode, cue]
+   mode: kg = weight + reps · bw = reps only · s = seconds · assist = assistance weight (lower is better) */
+const PROGRAMS={
+  guillem:{name:"Guillem",order:["U","L"],types:{
+    U:{label:"Upper body",warm:"Rower, 5 min easy",cardio:null,list:[
+      ["c-chest","A1","Smith machine bench press",3,8,12,"kg","Set the safety stops just below chest height. Bar to the lower chest, elbows 45–60°. Log the plates only."],
+      ["c-pull","A2","Lat pulldown",3,8,12,"kg","Thigh pad snug. Shoulders down first, bar to the top of the chest."],
+      ["c-shoulder","B1","Shoulder press machine",3,8,12,"kg","Sit in the middle of the seat, back flat. Shoulders away from the ears."],
+      ["c-row","B2","Chest-supported row (back)",3,8,12,"kg","Chest stays on the pad. Elbows back, squeeze 1 s. Log the plates only."],
+      ["c-pec","C1","Pec deck",3,12,15,"kg","Elbows slightly bent and fixed. Hug a tree, pause 1 s."],
+      ["c-curl","C2","Cable curl",3,10,12,"kg","Elbows pinned to your sides; only the forearms move."],
+      ["c-push","D1","Triceps pushdown",3,10,12,"kg","Elbows pinned; push down until the arms are straight."],
+      ["c-crunch","D2","Ab crunch machine",3,10,12,"kg","Curl ribs toward hips; don't pull with the arms."]]},
+    L:{label:"Legs",warm:"Rower, 5 min easy",cardio:null,list:[
+      ["c-legpress","A1","Leg press",4,10,12,"kg","Lower back flat on the pad. Knees to about 90°, never lock out."],
+      ["c-legcurl","A2","Seated leg curl",4,10,12,"kg","Knee lined up with the pivot; 3 s back out."],
+      ["c-ext","B1","Leg extension",3,12,15,"kg","Squeeze 1 s at the top; 2–3 s down."],
+      ["c-abd","B2","Hip abduction",3,15,15,"kg","Sit tall, push the knees out, pause 1 s."],
+      ["c-add","C1","Hip adduction",3,15,15,"kg","Start at a stretch you control, not the widest notch."],
+      ["c-calf","C2","Calf raise machine",3,12,15,"kg","Full stretch at the bottom, pause, rise high."],
+      ["c-knee","D1","Knee raise, captain's chair",3,10,12,"bw","No swinging; 2 s down."],
+      ["c-plank","D2","Side plank (per side)",2,30,45,"s","Elbow under shoulder, hips up in one line."]]}}},
+  abby:{name:"Abby",order:["A","B"],types:{
+    A:{label:"Session A · glutes & back",warm:"Bike, 5 min easy",cardio:"Stairmaster, 10 min at a pace where you can still talk",list:[
+      ["a-legpress","A1","Leg press, feet high and wide",3,10,15,"kg","Feet high and wide on the plate to work the glutes. Lower back stays on the pad."],
+      ["a-pulldown","A2","Lat pulldown",3,10,12,"kg","Chest up, pull the bar to the top of your chest."],
+      ["a-abd","B1","Hip abduction",3,15,20,"kg","Sit tall, push the knees out, pause 1 s."],
+      ["a-row","B2","Seated row machine",3,10,12,"kg","Chest up, elbows back, squeeze the shoulder blades."],
+      ["a-legcurl","C1","Seated leg curl",3,10,15,"kg","Hips stay down; 2–3 s back up."],
+      ["a-crunch","C2","Ab crunch machine",3,12,15,"kg","Curl ribs toward hips; don't pull with the arms."]]},
+    B:{label:"Session B · glutes, posture & abs",warm:"Bike, 5 min easy",cardio:"Bike intervals, 10 min: 30 s fast / 60 s easy, 6 times",list:[
+      ["b-hipthrust","A1","Hip thrust machine (or glute kickback machine)",3,10,15,"kg","Chin tucked, ribs down, squeeze the glutes 1 s at the top."],
+      ["b-assist","A2","Assisted pull-up machine",3,8,12,"assist","Log the assistance weight. Less assistance = stronger."],
+      ["b-chest","B1","Chest press machine",3,10,12,"kg","Shoulder blades back on the pad; press, then 2 s back."],
+      ["b-backext","B2","45° back extension",3,12,15,"bw","Slightly rounded upper back, hips into the pad, squeeze the glutes."],
+      ["b-kickback","C1","Cable glute kickback (per leg)",3,12,15,"kg","Hips square, kick back and up, squeeze 1 s."],
+      ["b-knee","C2","Knee raise, captain's chair",3,10,12,"bw","No swinging; 2 s down."]]}}}
+};
+
+/* ================= helpers ================= */
+const $=id=>document.getElementById(id);
+const store={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
+const esc=t=>String(t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+const pad=n=>String(n).padStart(2,"0");
+const iso=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const num=x=>typeof x==="number"&&isFinite(x)?x:null;
+const fmtN=x=>String(Math.round(x*100)/100);
+const MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"],WD=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+const dLabel=s=>{const[y,m,d]=s.split("-").map(Number);return WD[new Date(y,m-1,d).getDay()]+" "+d+" "+MON[m-1]+" "+y};
+const NAME_RE=/^(\d{4}-\d{2}-\d{2})-([A-Z])\.json$/;
+const b64enc=s=>{const b=new TextEncoder().encode(s);let bin="";for(let i=0;i<b.length;i++)bin+=String.fromCharCode(b[i]);return btoa(bin)};
+const b64dec=s=>{const bin=atob(String(s).replace(/\s/g,""));const b=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)b[i]=bin.charCodeAt(i);return new TextDecoder().decode(b)};
+const setStat=(el,msg,kind)=>{el.textContent=msg;el.className="stat"+(kind?" "+kind:"")};
+
+/* ================= state ================= */
+let profile=store.get("muscu-profile"); if(profile&&!PROGRAMS[profile]) profile=null;
+let token=store.get("muscu-token")||"";
+const S={cache:{},cur:null,dirty:false,saving:false,again:false,t:null,open:new Set(),view:"session"};
+// cache: { "2026-12-14-U.json": {sha, data} }
+function loadCache(){try{S.cache=JSON.parse(store.get("muscu-cache-"+profile)||"{}")||{}}catch(e){S.cache={}}}
+function saveCache(){store.set("muscu-cache-"+profile,JSON.stringify(S.cache))}
+function pending(){try{return JSON.parse(store.get("muscu-pending-"+profile)||"{}")||{}}catch(e){return{}}}
+function setPending(p){store.set("muscu-pending-"+profile,Object.keys(p).length?JSON.stringify(p):null)}
+
+/* ================= GitHub ================= */
+async function gh(path,opt){
+  opt=opt||{};
+  const headers={"Authorization":"Bearer "+token,"Accept":"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28"};
+  if(opt.body) headers["Content-Type"]="application/json";
+  return fetch("https://api.github.com/repos/"+OWNER+"/"+REPO+path,{method:opt.method||"GET",headers:headers,body:opt.body,cache:"no-store"});
+}
+async function testToken(){
+  try{
+    const r=await gh("");
+    if(r.status===200) return {ok:true};
+    if(r.status===401) return {ok:false,msg:"Key refused — check it was copied in full"};
+    if(r.status===404||r.status===403) return {ok:false,msg:"Key has no access to muscu-data — check its repository and permissions"};
+    return {ok:false,msg:"GitHub answered "+r.status};
+  }catch(e){return {ok:false,msg:"No connection to GitHub"}}
+}
+async function listFolder(){
+  const r=await gh("/contents/"+profile);
+  if(r.status===404) return [];
+  if(!r.ok) throw new Error("list "+r.status);
+  const a=await r.json();
+  return Array.isArray(a)?a.filter(f=>f.type==="file"&&NAME_RE.test(f.name)).map(f=>({name:f.name,sha:f.sha})):[];
+}
+async function getFile(name){
+  const r=await gh("/contents/"+profile+"/"+name);
+  if(r.status===404) return null;
+  if(!r.ok) throw new Error("get "+r.status);
+  const j=await r.json();
+  return {sha:j.sha,data:JSON.parse(b64dec(j.content))};
+}
+async function putFile(name,data,sha){
+  const body={message:(sha?"Update ":"Add ")+profile+"/"+name,content:b64enc(JSON.stringify(data,null,1))};
+  if(sha) body.sha=sha;
+  return gh("/contents/"+profile+"/"+name,{method:"PUT",body:JSON.stringify(body)});
+}
+async function writeSession(name,data){
+  let sha=S.cache[name]&&S.cache[name].sha||null;
+  let r=await putFile(name,data,sha);
+  if(r.status===409||r.status===422){ // sha out of date, or file exists and sha missing
+    const cur=await getFile(name);
+    r=await putFile(name,data,cur?cur.sha:null);
+  }
+  if(r.status===401) throw Object.assign(new Error("auth"),{auth:true});
+  if(!r.ok) throw new Error("put "+r.status);
+  const j=await r.json();
+  S.cache[name]={sha:j.content.sha,data:data}; saveCache();
+}
+
+/* ================= sync ================= */
+async function sync(){
+  try{
+    const files=await listFolder();
+    const keep={};
+    const todo=[];
+    for(const f of files){
+      if(S.cache[f.name]&&S.cache[f.name].sha===f.sha) keep[f.name]=S.cache[f.name];
+      else todo.push(f);
+    }
+    for(let i=0;i<todo.length;i+=4){
+      const got=await Promise.all(todo.slice(i,i+4).map(f=>getFile(f.name).then(x=>[f.name,x])));
+      got.forEach(([n,x])=>{if(x)keep[n]=x});
+    }
+    const p=pending(); Object.keys(p).forEach(n=>{keep[n]={sha:keep[n]?keep[n].sha:(S.cache[n]&&S.cache[n].sha)||null,data:p[n]}});
+    S.cache=keep; saveCache();
+    return true;
+  }catch(e){return false}
+}
+async function flushPending(){
+  const p=pending(); const names=Object.keys(p); if(!names.length) return true;
+  for(const n of names){
+    try{await writeSession(n,p[n]);const q=pending();delete q[n];setPending(q)}catch(e){return false}
+  }
+  return true;
+}
+
+/* ================= session model ================= */
+const prog=()=>PROGRAMS[profile];
+const fileName=(date,type)=>date+"-"+type+".json";
+const sessionsSorted=()=>Object.keys(S.cache).filter(n=>NAME_RE.test(n)).sort();
+function emptySession(date,type){return {date:date,type:type,sets:{},notes:{},done:{},dur:null}}
+function normalize(x,date,type){
+  const o=emptySession(date,type); if(!x||typeof x!=="object") return o;
+  if(x.sets&&typeof x.sets==="object") for(const k of Object.keys(x.sets)) if(Array.isArray(x.sets[k])) o.sets[k]=x.sets[k].map(v=>({w:num(v&&v.w),r:num(v&&v.r)}));
+  if(x.notes&&typeof x.notes==="object") for(const k of Object.keys(x.notes)) if(typeof x.notes[k]==="string"&&x.notes[k].trim()) o.notes[k]=x.notes[k].slice(0,300);
+  if(x.done&&typeof x.done==="object") for(const k of Object.keys(x.done)) if(x.done[k]===true) o.done[k]=true;
+  o.dur=num(x.dur); return o;
+}
+function openSession(date,type){
+  if(S.dirty){clearTimeout(S.t);save()}
+  const n=fileName(date,type);
+  S.cur=normalize(S.cache[n]&&S.cache[n].data,date,type);
+  S.open.clear();
+  const list=prog().types[type].list, first=list.find(x=>!isFull(x,S.cur.sets[x[0]])&&!S.cur.done[x[0]]);
+  if(first&&!S.cur.done._session) S.open.add(first[0]);
+  renderSession();
+}
+function lastFor(type,date,id){
+  const names=sessionsSorted().filter(n=>{const m=n.match(NAME_RE);return m&&m[2]===type&&m[1]<date}).reverse();
+  for(const n of names){const x=normalize(S.cache[n].data,n.slice(0,10),type);const a=x.sets[id];if(a&&a.some(v=>v.w!==null||v.r!==null))return{date:n.slice(0,10),sets:a,note:x.notes[id]||""}}
+  return null;
+}
+const isFull=(ex,a)=>{const n=ex[3],m=ex[6];if(!a||a.length<n)return false;for(let i=0;i<n;i++){const v=a[i];if(!v||v.r===null||((m==="kg"||m==="assist")&&v.w===null))return false}return true};
+function setTxt(v,m){if(m==="kg"||m==="assist")return (v.w!==null?fmtN(v.w):"–")+"×"+(v.r!==null?fmtN(v.r):"–");if(m==="s")return v.r!==null?fmtN(v.r)+" s":"–";return v.r!==null?fmtN(v.r):"–"}
+function pickType(date){
+  const there=prog().order.find(k=>S.cache[fileName(date,k)]); if(there) return there; // a session already exists that day
+  const sg=suggestion(); return sg?sg.next:prog().order[0];
+}
+function suggestion(){
+  const names=sessionsSorted(); if(!names.length) return null;
+  const n=names[names.length-1], m=n.match(NAME_RE), o=prog().order, i=o.indexOf(m[2]);
+  return {next:o[(i+1)%o.length],lastType:m[2],lastDate:m[1]};
+}
+
+/* ================= render: session ================= */
+function exHtml(ex){
+  const[id,pp,name,n,lo,hi,mode,cue]=ex, c=S.cur, cur=c.sets[id]||[], last=lastFor(c.type,c.date,id);
+  const done=!!c.done[id]||isFull(ex,cur), op=S.open.has(id), rng=lo===hi?String(hi):lo+"–"+hi, unit=mode==="s"?" s":(mode==="bw"?" reps":"");
+  let lastH='<p class="last">No previous session yet</p>', up="";
+  if(last){
+    lastH='<p class="last">Last time ('+dLabel(last.date)+'): '+last.sets.map(v=>setTxt(v,mode)).join(" · ")+'</p>';
+    if(last.note) lastH+='<p class="last lnote">Your note: “'+esc(last.note)+'”</p>';
+    const full=last.sets.length>=n&&last.sets.slice(0,n).every(v=>v.r!==null&&v.r>=hi);
+    if(full) up='<span class="up">'+({kg:"Add weight",assist:"Less assistance",s:"Hold longer",bw:"Slower, or add reps"})[mode]+'</span>';
+  }
+  let sets="";
+  for(let i=0;i<n;i++){
+    const v=cur[i]||{w:null,r:null}, lv=last&&last.sets[i]?last.sets[i]:null;
+    const w=v.w!==null?fmtN(v.w):"", r=v.r!==null?fmtN(v.r):"";
+    const pw=lv&&lv.w!==null?fmtN(lv.w):(mode==="assist"?"assist kg":"kg"), pr=mode==="s"?"sec":"reps";
+    const da=' data-x="'+id+'" data-i="'+i+'"';
+    if(mode==="kg"||mode==="assist") sets+='<div class="sx"><b>Set '+(i+1)+'</b><input type="number" inputmode="decimal" step="any" min="0"'+da+' data-f="w" value="'+w+'" placeholder="'+pw+'" aria-label="'+esc(name)+', set '+(i+1)+', kilograms"><input type="number" inputmode="numeric" step="1" min="0"'+da+' data-f="r" value="'+r+'" placeholder="'+pr+'" aria-label="'+esc(name)+', set '+(i+1)+', reps"></div>';
+    else sets+='<div class="sx one"><b>Set '+(i+1)+'</b><input type="number" inputmode="numeric" step="1" min="0"'+da+' data-f="r" value="'+r+'" placeholder="'+pr+'" aria-label="'+esc(name)+', set '+(i+1)+', '+(mode==="s"?"seconds":"reps")+'"></div>';
+  }
+  const note='<label class="nt"><span>Note</span><input type="text" maxlength="300" data-x="'+id+'" data-f="note" value="'+esc(c.notes[id]||"")+'" placeholder="Where you felt it, pain, machine setting…"></label>';
+  return '<li><div class="line"><input type="checkbox" data-tick="'+id+'"'+(done?' checked':'')+' aria-label="Done: '+esc(name)+'"><button type="button" class="exb" data-o="'+id+'" aria-expanded="'+op+'"><span class="pp">'+pp+'</span><span class="nm">'+esc(name)+'</span><span class="ds">'+n+' × '+rng+unit+'</span><span class="car" aria-hidden="true">▾</span></button></div>'+
+    '<div class="panel" data-p="'+id+'"'+(op?'':' hidden')+'><p class="cue">'+esc(cue)+'</p>'+up+lastH+'<div class="sets">'+sets+note+'</div></div></li>';
+}
+function renderSession(){
+  const c=S.cur, t=prog().types[c.type];
+  $("s-date").value=c.date;
+  $("s-types").innerHTML=prog().order.map(k=>'<button type="button" class="pick" data-type="'+k+'" aria-pressed="'+(k===c.type)+'">'+esc(prog().types[k].label)+'</button>').join("");
+  const sg=suggestion();
+  $("s-sugg").textContent=sg?"Next in the rotation: "+prog().types[sg.next].label+" (last: "+prog().types[sg.lastType].label+", "+dLabel(sg.lastDate)+")":"First session: start with "+prog().types[prog().order[0]].label+".";
+  const fixed=(key,label)=>'<li><div class="line"><input type="checkbox" id="fx-'+key+'" data-tick="'+key+'"'+(c.done[key]?' checked':'')+'><label class="plain nm" for="fx-'+key+'">'+esc(label)+'</label></div></li>';
+  $("s-list").innerHTML=fixed("_warm","Warm-up · "+t.warm)+t.list.map(exHtml).join("")+(t.cardio?fixed("_cardio","Cardio · "+t.cardio):"");
+  $("s-dur").value=c.dur!==null?fmtN(c.dur):"";
+  $("s-done").textContent=c.done._session?"Session done ✓ (tap to undo)":"✓ Mark session as done";
+  $("s-done").className=c.done._session?"btn ghost":"btn";
+}
+
+/* ================= saving ================= */
+function changed(){S.dirty=true;setStat($("s-stat"),"Saving…");clearTimeout(S.t);S.t=setTimeout(save,1200)}
+async function save(){
+  if(!S.cur) return;
+  if(S.saving){S.again=true;return}
+  S.saving=true; S.dirty=false;
+  const c=S.cur, name=fileName(c.date,c.type), data=JSON.parse(JSON.stringify(c));
+  S.cache[name]={sha:S.cache[name]?S.cache[name].sha:null,data:data}; saveCache();
+  const p=pending(); p[name]=data; setPending(p);
+  try{
+    await writeSession(name,data);
+    const q=pending(); delete q[name]; setPending(q);
+    setStat($("s-stat"),"Saved to GitHub ✓","ok");
+  }catch(e){
+    setStat($("s-stat"),e&&e.auth?"GitHub refused the key — check Settings":"Saved on this phone. Not on GitHub yet — it retries when you're back online.","err");
+  }finally{
+    S.saving=false;
+    if(S.again){S.again=false;save()}
+  }
+}
+setInterval(()=>{if(Object.keys(pending()).length&&!S.saving&&navigator.onLine!==false)flushPending().then(ok=>{if(ok)setStat($("s-stat"),"Saved to GitHub ✓","ok")})},30000);
+window.addEventListener("online",()=>flushPending().then(ok=>{if(ok)setStat($("s-stat"),"Saved to GitHub ✓","ok")}));
+
+/* ================= events: session ================= */
+$("s-list").addEventListener("click",e=>{
+  const b=e.target.closest(".exb"); if(!b) return;
+  const id=b.dataset.o, p=$("s-list").querySelector('[data-p="'+id+'"]'), op=p.hidden;
+  p.hidden=!op; b.setAttribute("aria-expanded",String(op));
+  if(op) S.open.add(id); else S.open.delete(id);
+});
+$("s-list").addEventListener("input",e=>{
+  const i=e.target; if(!i.dataset||!i.dataset.x) return;
+  const id=i.dataset.x, f=i.dataset.f, c=S.cur;
+  if(f==="note"){const t=i.value.slice(0,300);if(t.trim())c.notes[id]=t;else delete c.notes[id];changed();return}
+  const ex=prog().types[c.type].list.find(x=>x[0]===id); if(!ex) return;
+  const n=+i.dataset.i, v=i.value===""?null:Number(i.value);
+  const arr=(c.sets[id]||[]).slice(); while(arr.length<ex[3]) arr.push({w:null,r:null});
+  arr[n]=Object.assign({},arr[n],{[f]:(v!==null&&isFinite(v)&&v>=0)?v:null});
+  c.sets[id]=arr; changed();
+});
+$("s-list").addEventListener("change",e=>{
+  const i=e.target, c=S.cur;
+  if(i.dataset&&i.dataset.tick){const k=i.dataset.tick;if(i.checked)c.done[k]=true;else delete c.done[k];changed();return}
+  if(!i.dataset||!i.dataset.x||i.dataset.f==="note") return;
+  const list=prog().types[c.type].list, ex=list.find(x=>x[0]===i.dataset.x);
+  if(!ex||!isFull(ex,c.sets[ex[0]])) return;
+  const cb=$("s-list").querySelector('[data-tick="'+ex[0]+'"]'); if(cb&&!cb.checked){cb.checked=true;c.done[ex[0]]=true;changed()}
+});
+// When focus leaves a finished exercise (all sets filled), close it and open the next unfinished one.
+// Waiting for focus to leave lets you still type the note after the last set.
+function advance(id){
+  const list=prog().types[S.cur.type].list, idx=list.findIndex(x=>x[0]===id), c=S.cur;
+  const setOpen=(k,v)=>{const p=$("s-list").querySelector('[data-p="'+k+'"]'),b=$("s-list").querySelector('[data-o="'+k+'"]');if(!p)return;p.hidden=!v;b.setAttribute("aria-expanded",String(v));if(v)S.open.add(k);else S.open.delete(k);return b};
+  setOpen(id,false);
+  for(let q=idx+1;q<list.length;q++){const k=list[q][0];if(!c.done[k]&&!isFull(list[q],c.sets[k])){const b=setOpen(k,true);if(b)b.scrollIntoView({block:"nearest",behavior:"smooth"});break}}
+}
+$("s-list").addEventListener("focusout",e=>{
+  const p=e.target.closest&&e.target.closest(".panel"); if(!p) return;
+  setTimeout(()=>{
+    if(p.hidden||p.contains(document.activeElement)) return;
+    const id=p.dataset.p, ex=prog().types[S.cur.type].list.find(x=>x[0]===id);
+    if(ex&&isFull(ex,S.cur.sets[id])) advance(id);
+  },0);
+});
+$("s-dur").addEventListener("input",e=>{const v=e.target.value===""?null:Number(e.target.value);S.cur.dur=(v!==null&&isFinite(v)&&v>=0)?Math.round(v):null;changed()});
+$("s-done").addEventListener("click",()=>{const c=S.cur;if(c.done._session)delete c.done._session;else c.done._session=true;renderSession();changed()});
+$("s-date").addEventListener("change",e=>{if(/^\d{4}-\d{2}-\d{2}$/.test(e.target.value))openSession(e.target.value,S.cur.type)});
+$("s-types").addEventListener("click",e=>{const b=e.target.closest("[data-type]");if(b)openSession(S.cur.date,b.dataset.type)});
+
+/* ================= render: history ================= */
+function renderHistory(){
+  const names=sessionsSorted().reverse();
+  if(!names.length){$("h-list").innerHTML='<p class="muted small">Nothing yet. Your sessions will appear here.</p>';return}
+  $("h-list").innerHTML=names.map(n=>{
+    const m=n.match(NAME_RE), t=prog().types[m[2]]; if(!t) return "";
+    const x=normalize(S.cache[n].data,m[1],m[2]);
+    const parts=t.list.filter(ex=>(ex[6]==="kg")&&x.sets[ex[0]]&&x.sets[ex[0]].some(s=>s.w!==null)).slice(0,3).map(ex=>{const best=x.sets[ex[0]].filter(s=>s.w!==null).sort((a,b)=>b.w-a.w||(b.r||0)-(a.r||0))[0];return esc(ex[2].split(" (")[0])+" "+setTxt(best,"kg")});
+    const extra=(x.dur!==null?" · "+fmtN(x.dur)+" min":"")+(Object.keys(x.notes).length?" · notes":"")+(x.done._session?" · done":"");
+    return '<div class="hr"><span class="hd">'+dLabel(m[1])+'</span><span class="pp">'+esc(t.label)+'</span><span class="hs">'+(parts.join(" · ")||"—")+extra+'</span><button type="button" class="btn link" data-open="'+n+'">Open</button></div>';
+  }).join("");
+}
+$("h-list").addEventListener("click",e=>{const b=e.target.closest("[data-open]");if(!b)return;const m=b.dataset.open.match(NAME_RE);openSession(m[1],m[2]);showView("session")});
+
+/* ================= settings ================= */
+function whoButtons(el,onPick){el.innerHTML=Object.keys(PROGRAMS).map(k=>'<button type="button" class="pick" data-who="'+k+'" aria-pressed="'+(k===profile)+'">'+PROGRAMS[k].name+'</button>').join("");el.onclick=e=>{const b=e.target.closest("[data-who]");if(b)onPick(b.dataset.who)}}
+async function saveToken(inputId,statId,then){
+  const v=$(inputId).value.trim(); const st=$(statId);
+  if(!/^(github_pat_|ghp_)[A-Za-z0-9_]{20,}$/.test(v)){setStat(st,"That doesn't look like a GitHub key (github_pat_…)","err");return}
+  token=v; setStat(st,"Testing…");
+  const r=await testToken();
+  if(!r.ok){setStat(st,r.msg,"err");return}
+  store.set("muscu-token",token); setStat(st,"Connected to muscu-data ✓","ok"); if(then) then();
+}
+$("set-save").addEventListener("click",()=>saveToken("set-token","set-stat",()=>{$("set-token").value="";start()}));
+$("imp-go").addEventListener("click",async()=>{
+  const st=$("imp-stat"); let j;
+  try{j=JSON.parse($("imp-text").value)}catch(e){setStat(st,"This isn't valid backup text","err");return}
+  const ss=j&&j.sessions&&typeof j.sessions==="object"?j.sessions:null; if(!ss){setStat(st,"No sessions found in this text","err");return}
+  await sync();
+  let added=0,skipped=0,failed=0;
+  for(const k of Object.keys(ss)){
+    const m=k.match(/^(\d{4}-\d{2}-\d{2})-([A-Z])$/); if(!m||!prog().types[m[2]]){skipped++;continue}
+    const name=k+".json"; if(S.cache[name]){skipped++;continue}
+    const data=normalize(ss[k],m[1],m[2]);
+    setStat(st,"Importing "+k+"…");
+    try{await writeSession(name,data);added++}catch(e){failed++}
+  }
+  setStat(st,added+" imported, "+skipped+" skipped"+(failed?", "+failed+" failed — try again":""),failed?"err":"ok");
+  renderHistory();
+});
+$("exp-go").addEventListener("click",()=>{
+  const out={exported:new Date().toISOString(),profile:profile,sessions:{}};
+  sessionsSorted().forEach(n=>{out.sessions[n.replace(".json","")]=S.cache[n].data});
+  const txt=JSON.stringify(out,null,1), st=$("exp-stat"), ta=$("exp-text");
+  const show=()=>{ta.value=txt;ta.hidden=false;ta.select();setStat(st,"Select the text below and copy it")};
+  try{navigator.clipboard.writeText(txt).then(()=>{setStat(st,"Copied — "+Object.keys(out.sessions).length+" sessions","ok");ta.hidden=true},show)}catch(e){show()}
+});
+
+/* ================= views ================= */
+function showView(v){
+  S.view=v;
+  document.querySelectorAll(".tab").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.view===v)));
+  $("p-session").hidden=v!=="session"; $("p-history").hidden=v!=="history"; $("p-settings").hidden=v!=="settings";
+  $("timer").hidden=v!=="session";
+  if(v==="history") renderHistory();
+  if(v==="settings") whoButtons($("set-who"),k=>{if(S.dirty){clearTimeout(S.t);save()}profile=k;store.set("muscu-profile",k);start()});
+}
+document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>showView(b.dataset.view)));
+
+/* ================= rest timer ================= */
+const tv=$("tv"),tg=$("tgo"),bar=$("timer"),presets=[...document.querySelectorAll(".tps")];
+let dur=[60,90,120].includes(+store.get("muscu-rest"))?+store.get("muscu-rest"):90,left=dur*1000,endAt=0,tick=null,ac=null;
+const fmt=ms=>{const t=Math.ceil(ms/1000);return Math.floor(t/60)+":"+pad(t%60)};
+const mark=()=>presets.forEach(b=>b.classList.toggle("on",+b.dataset.s===dur));
+function unlock(){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.resume)ac.resume()}catch(e){}}
+function beep(){try{if(ac){const t0=ac.currentTime;[0,.35,.7].forEach(o=>{const os=ac.createOscillator(),g=ac.createGain();os.frequency.value=880;g.gain.setValueAtTime(.0001,t0+o);g.gain.exponentialRampToValueAtTime(.3,t0+o+.02);g.gain.exponentialRampToValueAtTime(.0001,t0+o+.25);os.connect(g);g.connect(ac.destination);os.start(t0+o);os.stop(t0+o+.3)})}}catch(e){}try{if(navigator.vibrate)navigator.vibrate([200,100,200])}catch(e){}}
+function step(){left=Math.max(0,endAt-Date.now());tv.textContent=fmt(left);if(left<=0){clearInterval(tick);tick=null;bar.classList.add("end");tv.textContent="Go";tg.textContent="Start";left=dur*1000;$("tlive").textContent="Rest over";beep()}}
+function tstart(){unlock();bar.classList.remove("end");$("tlive").textContent="";endAt=Date.now()+left;clearInterval(tick);tick=setInterval(step,250);tg.textContent="Pause";step()}
+function tpause(){clearInterval(tick);tick=null;left=Math.max(0,endAt-Date.now());tg.textContent="Resume"}
+presets.forEach(b=>b.addEventListener("click",()=>{dur=+b.dataset.s;store.set("muscu-rest",String(dur));left=dur*1000;mark();tstart()}));
+tg.addEventListener("click",()=>{tick?tpause():tstart()});
+$("trs").addEventListener("click",()=>{clearInterval(tick);tick=null;left=dur*1000;bar.classList.remove("end");tg.textContent="Start";tv.textContent=fmt(left)});
+mark();tv.textContent=fmt(left);
+
+/* ================= start ================= */
+function setupScreen(){
+  $("v-setup").hidden=false; $("v-main").hidden=true; $("timer").hidden=true; $("who").textContent="";
+  const pickWho=k=>{profile=k;store.set("muscu-profile",k);whoButtons($("setup-who"),pickWho)};
+  whoButtons($("setup-who"),pickWho);
+  if(token) $("setup-token").value="";
+}
+$("setup-go").addEventListener("click",()=>{
+  if(!profile){setStat($("setup-stat"),"Pick who you are first","err");return}
+  saveToken("setup-token","setup-stat",start);
+});
+async function start(){
+  if(!profile||!token){setupScreen();return}
+  $("v-setup").hidden=true; $("v-main").hidden=false; $("who").textContent=prog().name;
+  loadCache();
+  const today=iso(new Date());
+  openSession(today,pickType(today));
+  showView("session");
+  setStat($("s-stat"),"Syncing with GitHub…");
+  await flushPending();
+  const ok=await sync();
+  if(!S.dirty&&!$("s-list").contains(document.activeElement)) openSession(S.cur.date,pickType(S.cur.date));
+  setStat($("s-stat"),ok?(Object.keys(pending()).length?"Some changes still waiting to reach GitHub":"Up to date with GitHub ✓"):"Offline — showing what's saved on this phone",ok?"ok":"err");
+  if(S.view==="history") renderHistory();
+}
+start();
+}
+</script>
+</body>
+</html>

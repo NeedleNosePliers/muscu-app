@@ -131,7 +131,13 @@ li:has(.line input:checked) .nm{text-decoration:line-through;color:var(--mut)}
     <div class="card">
       <h3>2. GitHub key</h3>
       <p class="small muted">Paste the key that starts with <b>github_pat_</b>. It stays on this phone only.</p>
+      <p class="small muted" id="setup-has" hidden>A key is already saved on this phone. Leave this empty to keep it.</p>
       <input type="password" id="setup-token" autocomplete="off" spellcheck="false" placeholder="github_pat_…">
+    </div>
+    <div class="card">
+      <h3>3. Passphrase</h3>
+      <p class="small muted">The same passphrase on both phones. Sessions are encrypted with it before they go to GitHub. If it's lost, the sessions can't be read.</p>
+      <input type="password" id="setup-pass" autocomplete="off" spellcheck="false" placeholder="Passphrase">
       <div class="row"><button class="btn" id="setup-go" type="button">Save and test</button><span class="stat" id="setup-stat" aria-live="polite"></span></div>
     </div>
   </section>
@@ -171,12 +177,17 @@ li:has(.line input:checked) .nm{text-decoration:line-through;color:var(--mut)}
       <div class="card">
         <h3>Profile</h3>
         <div class="seg" id="set-who"></div>
-        <p class="small muted">Each person's sessions go to their own folder in muscu-data.</p>
+        <p class="small muted">Each person's sessions go to their own hidden folder in muscu-data, encrypted.</p>
       </div>
       <div class="card">
         <h3>GitHub key</h3>
         <input type="password" id="set-token" autocomplete="off" spellcheck="false" placeholder="github_pat_…">
         <div class="row"><button class="btn" id="set-save" type="button">Save and test</button><span class="stat" id="set-stat" aria-live="polite"></span></div>
+      </div>
+      <div class="card">
+        <h3>Passphrase</h3>
+        <input type="password" id="set-pass" autocomplete="off" spellcheck="false" placeholder="Passphrase">
+        <div class="row"><button class="btn" id="set-pass-save" type="button">Save and test</button><span class="stat" id="set-pass-stat" aria-live="polite"></span></div>
       </div>
       <div class="card">
         <h3>Import from Form cards</h3>
@@ -209,6 +220,14 @@ li:has(.line input:checked) .nm{text-decoration:line-through;color:var(--mut)}
 {
 /* ================= settings ================= */
 const OWNER="NeedleNosePliers", REPO="muscu-data";
+/* muscu-data is public, so everything in it is unreadable without the passphrase:
+   - each session is encrypted (AES-256-GCM) and padded to a multiple of 1 KB;
+   - folder and file names are HMAC-SHA256 codes, so they don't show who or which day;
+   - every commit message is just "Update".
+   Keys: PBKDF2-SHA256 of the passphrase, 600 000 iterations, salt below, 64 bytes:
+   the first 32 encrypt, the last 32 make the names. The passphrase is never in this
+   file: each phone types it once. Still visible: when each commit was made. */
+const KDF_SALT="muscu-data/NeedleNosePliers/v1", KDF_ITER=600000, PAD=1024;
 
 /* ================= programs =================
    exercise: [id, pair, name, sets, low, high, mode, cue]
@@ -243,16 +262,16 @@ const PROGRAMS={
       ["c-calf","C2","Calf raise machine",3,12,15,"kg","Full stretch at the bottom, pause, rise high."],
       ["c-knee","D1","Knee raise, captain's chair",3,10,12,"bw","No swinging; 2 s down."],
       ["c-plank","D2","Side plank (per side)",2,30,45,"s","Elbow under shoulder, hips up in one line."]]}}},
-  abby:{name:"Abby",order:["A","B"],gymDays:null,types:{S:STRETCH,
-    A:{label:"Session A · glutes & back",warm:"Bike, 5 min easy",cardio:"Stairmaster, 10 min at a pace where you can still talk",list:[
-      ["a-legpress","A1","Leg press, feet high and wide",3,10,15,"kg","Feet high and wide on the plate to work the glutes. Lower back stays on the pad."],
+  abby:{name:"Abby",order:["A","B"],gymDays:[1,3,6],types:{S:STRETCH,
+    A:{label:"Session A · glutes, back & abs",warm:"Bike, 5 min easy",cardio:"Stairmaster, 10 min at a pace where you can still talk",list:[
+      ["b-hipthrust","A1","Hip thrust machine",3,10,15,"kg","Chin tucked, ribs down, squeeze the glutes 1 s at the top."],
       ["a-pulldown","A2","Lat pulldown",3,10,12,"kg","Chest up, pull the bar to the top of your chest."],
-      ["a-abd","B1","Hip abduction",3,15,20,"kg","Sit tall, push the knees out, pause 1 s."],
+      ["a-legpress","B1","Leg press, feet high and wide",3,10,15,"kg","Feet high and wide on the plate. Go deep: knees toward the chest, lower back stays on the pad."],
       ["a-row","B2","Seated row machine",3,10,12,"kg","Chest up, elbows back, squeeze the shoulder blades."],
-      ["a-legcurl","C1","Seated leg curl",3,10,15,"kg","Hips stay down; 2–3 s back up."],
+      ["a-abd","C1","Hip abduction",3,15,20,"kg","Sit tall, push the knees out, pause 1 s."],
       ["a-crunch","C2","Ab crunch machine",3,12,15,"kg","Curl ribs toward hips; don't pull with the arms."]]},
     B:{label:"Session B · glutes, posture & abs",warm:"Bike, 5 min easy",cardio:"Bike intervals, 10 min: 30 s fast / 60 s easy, 6 times",list:[
-      ["b-hipthrust","A1","Hip thrust machine (or glute kickback machine)",3,10,15,"kg","Chin tucked, ribs down, squeeze the glutes 1 s at the top."],
+      ["b-hipthrust","A1","Hip thrust machine",3,10,15,"kg","Chin tucked, ribs down, squeeze the glutes 1 s at the top."],
       ["b-assist","A2","Assisted pull-up machine",3,8,12,"assist","Log the assistance weight. Less assistance = stronger."],
       ["b-chest","B1","Chest press machine",3,10,12,"kg","Shoulder blades back on the pad; press, then 2 s back."],
       ["b-backext","B2","45° back extension",3,12,15,"bw","Slightly rounded upper back, hips into the pad, squeeze the glutes."],
@@ -274,11 +293,46 @@ const NAME_RE=/^(\d{4}-\d{2}-\d{2})-([A-Z])\.json$/;
 const b64enc=s=>{const b=new TextEncoder().encode(s);let bin="";for(let i=0;i<b.length;i++)bin+=String.fromCharCode(b[i]);return btoa(bin)};
 const b64dec=s=>{const bin=atob(String(s).replace(/\s/g,""));const b=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)b[i]=bin.charCodeAt(i);return new TextDecoder().decode(b)};
 const setStat=(el,msg,kind)=>{el.textContent=msg;el.className="stat"+(kind?" "+kind:"")};
+const u8b64=u=>{let s="";for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)};
+const b64u8=s=>{const bin=atob(String(s).replace(/\s/g,""));const u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return u};
+
+/* ================= encryption ================= */
+let KEY=null, HKEY=null;
+async function deriveKeys(pass){
+  const base=await crypto.subtle.importKey("raw",new TextEncoder().encode(pass),"PBKDF2",false,["deriveBits"]);
+  const bits=new Uint8Array(await crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt:new TextEncoder().encode(KDF_SALT),iterations:KDF_ITER},base,512));
+  return {
+    key:await crypto.subtle.importKey("raw",bits.slice(0,32),{name:"AES-GCM"},false,["encrypt","decrypt"]),
+    hkey:await crypto.subtle.importKey("raw",bits.slice(32,64),{name:"HMAC",hash:"SHA-256"},false,["sign"])};
+}
+async function useKeys(pass){const k=await deriveKeys(pass);KEY=k.key;HKEY=k.hkey;S.onames={}}
+async function hname(text,len){
+  const sig=new Uint8Array(await crypto.subtle.sign("HMAC",HKEY,new TextEncoder().encode(text)));
+  return Array.from(sig.slice(0,len/2),b=>b.toString(16).padStart(2,"0")).join("");
+}
+const folderOf=async who=>hname("folder:"+who,16);
+async function onameOf(who,name){const k=who+"/"+name;if(!S.onames[k])S.onames[k]=await hname("file:"+k,24)+".json";return S.onames[k]}
+async function seal(obj){
+  if(!KEY) throw new Error("no key");
+  let txt=JSON.stringify(obj); txt+=" ".repeat((PAD-(new TextEncoder().encode(txt).length%PAD))%PAD);
+  const iv=crypto.getRandomValues(new Uint8Array(12));
+  const ct=new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM",iv:iv},KEY,new TextEncoder().encode(txt)));
+  return {iv:u8b64(iv),ct:u8b64(ct)};
+}
+async function unseal(x){
+  if(!x||typeof x!=="object"||typeof x.ct!=="string") return x; // not encrypted (files from before encryption)
+  if(!KEY) throw Object.assign(new Error("no key"),{key:true});
+  try{
+    const pt=await crypto.subtle.decrypt({name:"AES-GCM",iv:b64u8(x.iv)},KEY,b64u8(x.ct));
+    return JSON.parse(new TextDecoder().decode(pt));
+  }catch(e){throw Object.assign(new Error("wrong passphrase"),{key:true})}
+}
 
 /* ================= state ================= */
 let profile=store.get("muscu-profile"); if(profile&&!PROGRAMS[profile]) profile=null;
 let token=store.get("muscu-token")||"";
-const S={cache:{},cur:null,dirty:false,saving:false,again:false,t:null,open:new Set(),view:"session"};
+let pass=store.get("muscu-pass")||"";
+const S={onames:{},cache:{},cur:null,dirty:false,saving:false,again:false,t:null,open:new Set(),view:"session"};
 // cache: { "2026-12-14-U.json": {sha, data} }
 function loadCache(){try{S.cache=JSON.parse(store.get("muscu-cache-"+profile)||"{}")||{}}catch(e){S.cache={}}}
 function saveCache(){store.set("muscu-cache-"+profile,JSON.stringify(S.cache))}
@@ -301,56 +355,96 @@ async function testToken(){
     return {ok:false,msg:"GitHub answered "+r.status};
   }catch(e){return {ok:false,msg:"No connection to GitHub"}}
 }
-async function listFolder(){
-  const r=await gh("/contents/"+profile);
+async function listDir(dir){
+  const r=await gh("/contents/"+dir);
   if(r.status===404) return [];
   if(!r.ok) throw new Error("list "+r.status);
   const a=await r.json();
-  return Array.isArray(a)?a.filter(f=>f.type==="file"&&NAME_RE.test(f.name)).map(f=>({name:f.name,sha:f.sha})):[];
+  return Array.isArray(a)?a.filter(f=>f.type==="file").map(f=>({name:f.name,sha:f.sha})):[];
 }
-async function getFile(name){
-  const r=await gh("/contents/"+profile+"/"+name);
+async function getPath(path){
+  const r=await gh("/contents/"+path);
   if(r.status===404) return null;
   if(!r.ok) throw new Error("get "+r.status);
   const j=await r.json();
-  return {sha:j.sha,data:JSON.parse(b64dec(j.content))};
+  return {sha:j.sha,raw:JSON.parse(b64dec(j.content))};
 }
-async function putFile(name,data,sha){
-  const body={message:(sha?"Update ":"Add ")+profile+"/"+name,content:b64enc(JSON.stringify(data,null,1))};
+async function putPath(path,obj,sha){
+  const body={message:"Update",content:b64enc(JSON.stringify(await seal(obj)))};
   if(sha) body.sha=sha;
-  return gh("/contents/"+profile+"/"+name,{method:"PUT",body:JSON.stringify(body)});
+  return gh("/contents/"+path,{method:"PUT",body:JSON.stringify(body)});
+}
+// A session file holds {n: "2026-12-14-U.json", d: session}.
+const sessionPath=async(who,name)=>(await folderOf(who))+"/"+(await onameOf(who,name));
+/* check.json holds a known text encrypted with the passphrase. The first phone
+   creates it; every phone after that must decrypt it, so a typo can't write
+   sessions nobody else can read. Returns {ok} or {ok:false,wrong,msg}; throws offline. */
+async function checkPass(){
+  const r=await gh("/contents/check.json");
+  if(r.status===404){
+    const p=await putPath("check.json",{check:"muscu-ok"},null);
+    if(p.status===401) return {ok:false,msg:"Key refused — check it was copied in full"};
+    return p.ok?{ok:true}:{ok:false,msg:"Couldn't write to muscu-data (GitHub answered "+p.status+")"};
+  }
+  if(r.status===401) return {ok:false,msg:"Key refused — check it was copied in full"};
+  if(!r.ok) return {ok:false,msg:"GitHub answered "+r.status};
+  const j=await r.json();
+  try{const x=await unseal(JSON.parse(b64dec(j.content)));if(x&&x.check==="muscu-ok")return{ok:true}}catch(e){}
+  return {ok:false,wrong:true,msg:"Wrong passphrase — it must be the same on both phones"};
+}
+/* Sessions saved before encryption sit in readable folders (guillem/, abby/).
+   Each start, any found there are encrypted into the hidden folder and the readable
+   copy is deleted. Both people's folders are handled; nothing already encrypted is
+   overwritten. (Old versions stay in the repository's history.) */
+async function migrate(){
+  let n=0;
+  for(const who of Object.keys(PROGRAMS)){
+    const olds=(await listDir(who)).filter(f=>NAME_RE.test(f.name));
+    for(const f of olds){
+      const x=await getPath(who+"/"+f.name); if(!x) continue;
+      const m=f.name.match(NAME_RE), data=normalize(await unseal(x.raw),m[1],m[2]);
+      const p=await putPath(await sessionPath(who,f.name),{n:f.name,d:data},null);
+      if(!p.ok&&p.status!==422) throw new Error("copy "+p.status); // 422: already encrypted, keep that one
+      const d=await gh("/contents/"+who+"/"+f.name,{method:"DELETE",body:JSON.stringify({message:"Update",sha:x.sha})});
+      if(!d.ok&&d.status!==404) throw new Error("delete "+d.status);
+      n++;
+    }
+  }
+  return {n:n};
 }
 async function writeSession(name,data){
+  const path=await sessionPath(profile,name);
   let sha=S.cache[name]&&S.cache[name].sha||null;
-  let r=await putFile(name,data,sha);
+  let r=await putPath(path,{n:name,d:data},sha);
   if(r.status===409||r.status===422){ // sha out of date, or file exists and sha missing
-    const cur=await getFile(name);
-    r=await putFile(name,data,cur?cur.sha:null);
+    const cur=await getPath(path);
+    r=await putPath(path,{n:name,d:data},cur?cur.sha:null);
   }
   if(r.status===401) throw Object.assign(new Error("auth"),{auth:true});
   if(!r.ok) throw new Error("put "+r.status);
   const j=await r.json();
-  S.cache[name]={sha:j.content.sha,data:data}; saveCache();
+  S.cache[name]={sha:j.content.sha,o:path.split("/")[1],data:data}; saveCache();
 }
 
 /* ================= sync ================= */
 async function sync(){
   try{
-    const files=await listFolder();
-    const keep={};
-    const todo=[];
+    const dir=await folderOf(profile);
+    const files=(await listDir(dir)).filter(f=>/^[0-9a-f]{24}\.json$/.test(f.name));
+    const byO={}; Object.keys(S.cache).forEach(n=>{const e=S.cache[n];if(e&&e.o)byO[e.o]=n});
+    const keep={}, todo=[];
     for(const f of files){
-      if(S.cache[f.name]&&S.cache[f.name].sha===f.sha) keep[f.name]=S.cache[f.name];
-      else todo.push(f);
+      const n=byO[f.name];
+      if(n&&S.cache[n].sha===f.sha) keep[n]=S.cache[n]; else todo.push(f);
     }
     for(let i=0;i<todo.length;i+=4){
-      const got=await Promise.all(todo.slice(i,i+4).map(f=>getFile(f.name).then(x=>[f.name,x])));
-      got.forEach(([n,x])=>{if(x)keep[n]=x});
+      const got=await Promise.all(todo.slice(i,i+4).map(f=>getPath(dir+"/"+f.name).then(async x=>[f,x?await unseal(x.raw):null])));
+      got.forEach(([f,x])=>{if(x&&typeof x.n==="string"&&NAME_RE.test(x.n)){const m=x.n.match(NAME_RE);keep[x.n]={sha:f.sha,o:f.name,data:normalize(x.d,m[1],m[2])}}});
     }
-    const p=pending(); Object.keys(p).forEach(n=>{keep[n]={sha:keep[n]?keep[n].sha:(S.cache[n]&&S.cache[n].sha)||null,data:p[n]}});
+    const p=pending(); Object.keys(p).forEach(n=>{keep[n]={sha:keep[n]?keep[n].sha:(S.cache[n]&&S.cache[n].sha)||null,o:keep[n]?keep[n].o:(S.cache[n]&&S.cache[n].o),data:p[n]}});
     S.cache=keep; saveCache();
     return true;
-  }catch(e){return false}
+  }catch(e){return e&&e.key?"key":false}
 }
 async function flushPending(){
   const p=pending(); const names=Object.keys(p); if(!names.length) return true;
@@ -359,7 +453,6 @@ async function flushPending(){
   }
   return true;
 }
-
 
 /* ================= one-time import of past sessions =================
    Sessions logged in Form cards before this app existed. Each one is merged into
@@ -405,8 +498,8 @@ function openSession(date,type){
   renderSession();
 }
 function lastFor(type,date,id){
-  const names=sessionsSorted().filter(n=>{const m=n.match(NAME_RE);return m&&m[2]===type&&m[1]<date}).reverse();
-  for(const n of names){const x=normalize(S.cache[n].data,n.slice(0,10),type);const a=x.sets[id];if(a&&a.some(v=>v.w!==null||v.r!==null))return{date:n.slice(0,10),sets:a,note:x.notes[id]||""}}
+  const names=sessionsSorted().filter(n=>{const m=n.match(NAME_RE);return m&&m[2]!=="S"&&m[1]<date}).reverse();
+  for(const n of names){const x=normalize(S.cache[n].data,n.slice(0,10),n.slice(11,12));const a=x.sets[id];if(a&&a.some(v=>v.w!==null||v.r!==null))return{date:n.slice(0,10),sets:a,note:x.notes[id]||""}}
   return null;
 }
 const isFull=(ex,a)=>{const n=ex[3],m=ex[6];if(m==="check"||!a||a.length<n)return false;for(let i=0;i<n;i++){const v=a[i];if(!v||v.r===null||((m==="kg"||m==="assist")&&v.w===null))return false}return true};
@@ -598,6 +691,19 @@ async function saveToken(inputId,statId,then){
   store.set("muscu-token",token); setStat(st,"Connected to muscu-data ✓","ok"); if(then) then();
 }
 $("set-save").addEventListener("click",()=>saveToken("set-token","set-stat",()=>{$("set-token").value="";start()}));
+async function savePass(pv,st){
+  if(!pv){setStat(st,"Type the passphrase","err");return false}
+  setStat(st,"Checking the passphrase…");
+  const old=[KEY,HKEY,S.onames];
+  const back=()=>{[KEY,HKEY,S.onames]=old};
+  try{
+    await useKeys(pv);
+    const c=await checkPass();
+    if(!c.ok){back();setStat(st,c.msg,"err");return false}
+  }catch(e){back();setStat(st,"No connection to GitHub — the passphrase needs to be checked online","err");return false}
+  pass=pv; store.set("muscu-pass",pv); setStat(st,"Passphrase OK ✓","ok"); return true;
+}
+$("set-pass-save").addEventListener("click",async()=>{if(await savePass($("set-pass").value,$("set-pass-stat"))){$("set-pass").value="";start()}});
 $("imp-go").addEventListener("click",async()=>{
   const st=$("imp-stat"); let j;
   try{j=JSON.parse($("imp-text").value)}catch(e){setStat(st,"This isn't valid backup text","err");return}
@@ -653,25 +759,45 @@ function setupScreen(){
   $("v-setup").hidden=false; $("v-main").hidden=true; $("timer").hidden=true; $("who").textContent="";
   const pickWho=k=>{profile=k;store.set("muscu-profile",k);whoButtons($("setup-who"),pickWho)};
   whoButtons($("setup-who"),pickWho);
-  if(token) $("setup-token").value="";
+  $("setup-token").value=""; $("setup-has").hidden=!token;
 }
-$("setup-go").addEventListener("click",()=>{
-  if(!profile){setStat($("setup-stat"),"Pick who you are first","err");return}
-  saveToken("setup-token","setup-stat",start);
+$("setup-go").addEventListener("click",async()=>{
+  const st=$("setup-stat");
+  if(!profile){setStat(st,"Pick who you are first","err");return}
+  const tv=$("setup-token").value.trim(), prev=token;
+  if(tv){
+    if(!/^(github_pat_|ghp_)[A-Za-z0-9_]{20,}$/.test(tv)){setStat(st,"That doesn't look like a GitHub key (github_pat_…)","err");return}
+    token=tv;
+  } else if(!token){setStat(st,"Paste the GitHub key","err");return}
+  if(!$("setup-pass").value){setStat(st,"Type the passphrase","err");return}
+  setStat(st,"Testing the key…");
+  const r=await testToken();
+  if(!r.ok){token=prev;setStat(st,r.msg,"err");return}
+  if(!await savePass($("setup-pass").value,st)){token=prev;return}
+  store.set("muscu-token",token); $("setup-token").value=""; $("setup-pass").value="";
+  start();
 });
 async function start(){
-  if(!profile||!token){setupScreen();return}
+  if(!profile||!token||!pass){setupScreen();return}
   $("v-setup").hidden=true; $("v-main").hidden=false; $("who").textContent=prog().name;
   loadCache();
   const today=iso(new Date());
   openSession(today,pickType(today));
   showView("session");
+  setStat($("s-stat"),"Unlocking…");
+  if(!KEY) await useKeys(pass);
+  try{
+    const c=await checkPass();
+    if(!c.ok&&c.wrong){KEY=null;HKEY=null;pass="";store.set("muscu-pass",null);setupScreen();setStat($("setup-stat"),"The passphrase saved on this phone no longer matches. Type it again.","err");return}
+  }catch(e){} // offline: the passphrase was checked when it was saved
   setStat($("s-stat"),"Syncing with GitHub…");
+  let mig=null; try{mig=await migrate()}catch(e){mig={failed:true}}
   await flushPending();
   const ok=await sync();
-  if(ok) await applySeed();
+  if(ok===true) await applySeed();
   if(!S.dirty&&!$("s-list").contains(document.activeElement)) openSession(S.cur.date,pickType(S.cur.date));
-  setStat($("s-stat"),ok?(Object.keys(pending()).length?"Some changes still waiting to reach GitHub":"Up to date with GitHub ✓"):"Offline — showing what's saved on this phone",ok?"ok":"err");
+  const migMsg=mig&&mig.failed?" · Some old sessions not encrypted yet, retrying next time":mig&&mig.n?" · "+mig.n+" old session"+(mig.n>1?"s":"")+" encrypted":"";
+  setStat($("s-stat"),ok==="key"?"Can't decrypt the sessions — check the passphrase in Settings":ok?(Object.keys(pending()).length?"Some changes still waiting to reach GitHub":"Up to date with GitHub ✓")+migMsg:"Offline — showing what's saved on this phone",ok===true&&!(mig&&mig.failed)?"ok":"err");
   if(S.view==="history") renderHistory();
 }
 start();

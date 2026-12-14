@@ -12,7 +12,10 @@
 :root{color-scheme:light dark;
   --bg:light-dark(#ffffff,#131415);--card:light-dark(#f2f1ee,#1d1e20);--ink:light-dark(#141414,#ecebe8);
   --mut:light-dark(#575b5f,#a4a9ae);--line:light-dark(#dcdbd7,#33363a);--steel:light-dark(#a3a8ad,#646b71);
-  --acc:light-dark(#d9400f,#ff6c3e);--ok:light-dark(#1f7a4a,#5cc98d)}
+  --acc:light-dark(#d9400f,#ff6c3e);--ok:light-dark(#1f7a4a,#5cc98d);
+  --c1:light-dark(#d9400f,#ff6c3e);--c2:light-dark(#1d5fd1,#6ea2ff);--c3:light-dark(#7b4bb7,#b38cf0)}
+/* colour per session type: upper / session A = orange, legs / session B = blue, stretching = purple */
+.t-U,.t-A{--tc:var(--c1)}.t-L,.t-B{--tc:var(--c2)}.t-S{--tc:var(--c3)}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Archivo",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
@@ -44,7 +47,8 @@ label.f{display:flex;flex-direction:column;gap:4px;font-weight:600;font-size:14p
 .stat.err{color:var(--acc);font-weight:600}.stat.ok{color:var(--ok);font-weight:600}
 .seg{display:flex;gap:6px;flex-wrap:wrap}
 .pick{min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--steel);background:transparent;color:var(--ink);font:600 15px "Archivo",system-ui,sans-serif;cursor:pointer}
-.pick[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.pick{border-color:var(--tc,var(--steel))}
+.pick[aria-pressed=true]{background:var(--tc,var(--acc));border-color:var(--tc,var(--acc));color:#fff}
 .sugg{font-size:14px;color:var(--mut)}
 /* session list */
 .list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
@@ -53,7 +57,7 @@ label.f{display:flex;flex-direction:column;gap:4px;font-weight:600;font-size:14p
 .line{display:flex;align-items:center;gap:10px;min-height:48px}
 .line input[type=checkbox]{width:22px;height:22px;accent-color:var(--acc);margin:0;flex:none}
 .exb{flex:1;display:grid;grid-template-columns:30px minmax(0,1fr) auto 14px;align-items:center;gap:2px 10px;border:0;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer;padding:6px 0;min-height:48px}
-.pp{font-weight:700;color:var(--acc);font-size:14px}
+.pp{font-weight:700;color:var(--tc,var(--acc));font-size:14px}
 .ds{font-size:14px;color:var(--mut);white-space:nowrap}
 .car{color:var(--mut);font-size:12px}
 .exb[aria-expanded=true] .car{transform:rotate(180deg)}
@@ -73,6 +77,19 @@ li:has(.line input:checked) .nm{text-decoration:line-through;color:var(--mut)}
 .dur{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .dur input{width:6em}
 @media(max-width:600px){.exb{grid-template-columns:28px minmax(0,1fr) 14px}.exb .ds{grid-column:2;grid-row:2}.exb .car{grid-column:3;grid-row:1}.panel{padding-left:0}}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.wd{display:flex;flex-direction:column;align-items:center;gap:1px;min-height:58px;padding:6px 2px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:500 12px "Archivo",system-ui,sans-serif;cursor:pointer}
+.wd b{font-size:12px}.wd span{font-size:11px;color:var(--mut);text-align:center;line-height:1.15}
+.wd{border-top:4px solid var(--tc,var(--line))}
+.wd span{color:var(--tc,var(--mut))!important;font-weight:600}
+.wd i{font-style:normal;font-weight:800;color:var(--tc,var(--ink));font-size:13px;min-height:1em}
+.wd.ok{background:color-mix(in srgb,var(--tc,var(--card)) 14%,var(--card))}
+.wd.today b{color:var(--acc)}
+.wd.today b::after{content:" •"}
+.wd.cur{box-shadow:inset 0 0 0 2px var(--ink)}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;margin:-4px 0 0}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:5px;background:var(--tc)}
 /* history */
 .hr{display:flex;flex-wrap:wrap;gap:2px 12px;align-items:baseline;padding:10px 0;border-top:1px solid var(--line)}
 .hr:first-child{border-top:0}
@@ -120,6 +137,8 @@ li:has(.line input:checked) .nm{text-decoration:line-through;color:var(--mut)}
     </nav>
 
     <div id="p-session" class="stack">
+      <div class="week" id="s-week" aria-label="This week"></div>
+      <p class="small muted legend" id="s-legend"></p>
       <div class="card">
         <div class="row">
           <input type="date" id="s-date" style="width:auto">
@@ -184,9 +203,19 @@ const OWNER="NeedleNosePliers", REPO="muscu-data";
 
 /* ================= programs =================
    exercise: [id, pair, name, sets, low, high, mode, cue]
-   mode: kg = weight + reps · bw = reps only · s = seconds · assist = assistance weight (lower is better) */
+   mode: kg = weight + reps · bw = reps only · s = seconds · assist = assistance weight (lower is better) · check = tick only (stretching)
+   gymDays: days of the week with a gym session (0 = Sunday … 6 = Saturday); every other day is stretching. null = no fixed days. */
+const STRETCH={label:"Stretching · 15 min",warm:null,cardio:null,list:[
+  ["s1","S1","Kneeling hip-flexor stretch",0,0,0,"check","45 s per side. Cushion under the back knee, tuck the tailbone, squeeze the back glute, hips forward."],
+  ["s2","S2","Figure-4",0,0,0,"check","45 s per side. On your back, ankle over the opposite knee, pull the bottom thigh in. Front-foot side first."],
+  ["s3","S3","Butterfly",0,0,0,"check","60 s. Soles together, sit tall, hinge forward from the hips; let the knees drop on their own."],
+  ["s4","S4","Knee to wall",0,0,0,"check","10 slow reps per side. Foot about 10 cm from the wall, knee to the wall, heel stays down."],
+  ["s5","S5","Hamstring with a towel",0,0,0,"check","45 s per side. On your back, towel round the foot, knee slightly soft."],
+  ["s6","S6","Open book",0,0,0,"check","8 slow reps per side. On your side, knees stacked, sweep the top arm over and follow it with your eyes."],
+  ["s7","S7","90/90 hip switches",0,0,0,"check","8 slow switches per side. Both knees at 90°, sit tall, rotate the knees to the other side."],
+  ["s8","S8","Standing hip circles",0,0,0,"check","5 slow circles each way, each leg. Hold a chair; only the hip moves."]]};
 const PROGRAMS={
-  guillem:{name:"Guillem",order:["U","L"],types:{
+  guillem:{name:"Guillem",order:["U","L"],gymDays:[1,3,6],types:{S:STRETCH,
     U:{label:"Upper body",warm:"Rower, 5 min easy",cardio:null,list:[
       ["c-chest","A1","Smith machine bench press",3,8,12,"kg","Set the safety stops just below chest height. Bar to the lower chest, elbows 45–60°. Log the plates only."],
       ["c-pull","A2","Lat pulldown",3,8,12,"kg","Thigh pad snug. Shoulders down first, bar to the top of the chest."],
@@ -205,7 +234,7 @@ const PROGRAMS={
       ["c-calf","C2","Calf raise machine",3,12,15,"kg","Full stretch at the bottom, pause, rise high."],
       ["c-knee","D1","Knee raise, captain's chair",3,10,12,"bw","No swinging; 2 s down."],
       ["c-plank","D2","Side plank (per side)",2,30,45,"s","Elbow under shoulder, hips up in one line."]]}}},
-  abby:{name:"Abby",order:["A","B"],types:{
+  abby:{name:"Abby",order:["A","B"],gymDays:null,types:{S:STRETCH,
     A:{label:"Session A · glutes & back",warm:"Bike, 5 min easy",cardio:"Stairmaster, 10 min at a pace where you can still talk",list:[
       ["a-legpress","A1","Leg press, feet high and wide",3,10,15,"kg","Feet high and wide on the plate to work the glutes. Lower back stays on the pad."],
       ["a-pulldown","A2","Lat pulldown",3,10,12,"kg","Chest up, pull the bar to the top of your chest."],
@@ -371,23 +400,61 @@ function lastFor(type,date,id){
   for(const n of names){const x=normalize(S.cache[n].data,n.slice(0,10),type);const a=x.sets[id];if(a&&a.some(v=>v.w!==null||v.r!==null))return{date:n.slice(0,10),sets:a,note:x.notes[id]||""}}
   return null;
 }
-const isFull=(ex,a)=>{const n=ex[3],m=ex[6];if(!a||a.length<n)return false;for(let i=0;i<n;i++){const v=a[i];if(!v||v.r===null||((m==="kg"||m==="assist")&&v.w===null))return false}return true};
+const isFull=(ex,a)=>{const n=ex[3],m=ex[6];if(m==="check"||!a||a.length<n)return false;for(let i=0;i<n;i++){const v=a[i];if(!v||v.r===null||((m==="kg"||m==="assist")&&v.w===null))return false}return true};
 function setTxt(v,m){if(m==="kg"||m==="assist")return (v.w!==null?fmtN(v.w):"–")+"×"+(v.r!==null?fmtN(v.r):"–");if(m==="s")return v.r!==null?fmtN(v.r)+" s":"–";return v.r!==null?fmtN(v.r):"–"}
+const allTypes=()=>prog().order.concat(["S"]);
+const dateAdd=(date,n)=>{const[y,m,d]=date.split("-").map(Number);return iso(new Date(y,m-1,d+n))};
+const dow=date=>{const[y,m,d]=date.split("-").map(Number);return new Date(y,m-1,d).getDay()};
+// last gym session (rotation types only) strictly before a date
+function lastGymBefore(date){
+  const names=sessionsSorted().filter(n=>{const m=n.match(NAME_RE);return m&&prog().order.includes(m[2])&&m[1]<date});
+  if(!names.length) return null; const m=names[names.length-1].match(NAME_RE); return {type:m[2],date:m[1]};
+}
+const nextAfter=t=>{const o=prog().order;return t?o[(o.indexOf(t)+1)%o.length]:o[0]};
+// The planned type for each day of the week containing `date` (Monday first)
+function weekPlan(date){
+  const back=(dow(date)+6)%7, mon=dateAdd(date,-back), out=[];
+  let last=lastGymBefore(mon); last=last&&last.type;
+  for(let i=0;i<7;i++){
+    const d=dateAdd(mon,i), gymThere=prog().order.find(k=>S.cache[fileName(d,k)]), sThere=!!S.cache[fileName(d,"S")];
+    let type;
+    if(gymThere){type=gymThere;last=gymThere}
+    else if(prog().gymDays){ if(prog().gymDays.includes(dow(d))){type=nextAfter(last);last=type} else type="S" }
+    else type=sThere?"S":null;
+    out.push({date:d,type:type,logged:!!(gymThere||sThere)});
+  }
+  return out;
+}
 function pickType(date){
-  const there=prog().order.find(k=>S.cache[fileName(date,k)]); if(there) return there; // a session already exists that day
-  const sg=suggestion(); return sg?sg.next:prog().order[0];
+  const there=allTypes().find(k=>S.cache[fileName(date,k)]); if(there) return there; // a session already exists that day
+  const plan=weekPlan(date).find(x=>x.date===date);
+  if(plan&&plan.type) return plan.type;
+  const lg=lastGymBefore(dateAdd(date,1)); return nextAfter(lg&&lg.type);
 }
 function suggestion(){
-  const names=sessionsSorted(); if(!names.length) return null;
-  const n=names[names.length-1], m=n.match(NAME_RE), o=prog().order, i=o.indexOf(m[2]);
-  return {next:o[(i+1)%o.length],lastType:m[2],lastDate:m[1]};
+  const lg=lastGymBefore("9999-12-31"); if(!lg) return null;
+  return {next:nextAfter(lg.type),lastType:lg.type,lastDate:lg.date};
 }
 
+/* ================= render: week ================= */
+const WDS=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+function renderWeek(){
+  const o=prog().order;
+  $("s-legend").innerHTML='<span class="t-'+o[0]+'"><i class="dot"></i>'+esc(prog().types[o[0]].label.split(" ·")[0])+'</span><span class="t-'+o[1]+'"><i class="dot"></i>'+esc(prog().types[o[1]].label.split(" ·")[0])+'</span><span class="t-S"><i class="dot"></i>Stretching</span><span>✓ done</span>';
+  const plan=weekPlan(S.cur.date), today=iso(new Date());
+  $("s-week").innerHTML=plan.map((x,i)=>{
+    const n=x.type?fileName(x.date,x.type):null, dat=n&&S.cache[n]?normalize(S.cache[n].data,x.date,x.type):null;
+    const done=!!(dat&&(dat.done._session||(x.type==="S"?Object.keys(dat.done).length:Object.keys(dat.sets).length)));
+    const lab=x.type?(x.type==="S"?"Stretch":(prog().types[x.type].label.split(" ·")[0])):"–";
+    const cls="wd"+(x.type?" t-"+x.type:"")+(x.date===S.cur.date?" cur":"")+(x.date===today?" today":"")+(done?" ok":"");
+    return '<button type="button" class="'+cls+'" data-wd="'+x.date+'" data-wt="'+(x.type||"")+'" aria-label="'+WDS[i]+' '+x.date+': '+esc(lab)+(done?", done":"")+'"><b>'+WDS[i]+'</b><span>'+esc(lab)+'</span><i>'+(done?"✓":"")+'</i></button>';
+  }).join("");
+}
 /* ================= render: session ================= */
 function exHtml(ex){
-  const[id,pp,name,n,lo,hi,mode,cue]=ex, c=S.cur, cur=c.sets[id]||[], last=lastFor(c.type,c.date,id);
+  const[id,pp,name,n,lo,hi,mode,cue]=ex, c=S.cur, cur=c.sets[id]||[], last=mode==="check"?null:lastFor(c.type,c.date,id);
   const done=!!c.done[id]||isFull(ex,cur), op=S.open.has(id), rng=lo===hi?String(hi):lo+"–"+hi, unit=mode==="s"?" s":(mode==="bw"?" reps":"");
-  let lastH='<p class="last">No previous session yet</p>', up="";
+  let lastH=mode==="check"?"":'<p class="last">No previous session yet</p>', up="";
   if(last){
     lastH='<p class="last">Last time ('+dLabel(last.date)+'): '+last.sets.map(v=>setTxt(v,mode)).join(" · ")+'</p>';
     if(last.note) lastH+='<p class="last lnote">Your note: “'+esc(last.note)+'”</p>';
@@ -403,25 +470,27 @@ function exHtml(ex){
     if(mode==="kg"||mode==="assist") sets+='<div class="sx"><b>Set '+(i+1)+'</b><input type="number" inputmode="decimal" step="any" min="0"'+da+' data-f="w" value="'+w+'" placeholder="'+pw+'" aria-label="'+esc(name)+', set '+(i+1)+', kilograms"><input type="number" inputmode="numeric" step="1" min="0"'+da+' data-f="r" value="'+r+'" placeholder="'+pr+'" aria-label="'+esc(name)+', set '+(i+1)+', reps"></div>';
     else sets+='<div class="sx one"><b>Set '+(i+1)+'</b><input type="number" inputmode="numeric" step="1" min="0"'+da+' data-f="r" value="'+r+'" placeholder="'+pr+'" aria-label="'+esc(name)+', set '+(i+1)+', '+(mode==="s"?"seconds":"reps")+'"></div>';
   }
-  const note='<label class="nt"><span>Note</span><input type="text" maxlength="300" data-x="'+id+'" data-f="note" value="'+esc(c.notes[id]||"")+'" placeholder="Where you felt it, pain, machine setting…"></label>';
-  return '<li><div class="line"><input type="checkbox" data-tick="'+id+'"'+(done?' checked':'')+' aria-label="Done: '+esc(name)+'"><button type="button" class="exb" data-o="'+id+'" aria-expanded="'+op+'"><span class="pp">'+pp+'</span><span class="nm">'+esc(name)+'</span><span class="ds">'+n+' × '+rng+unit+'</span><span class="car" aria-hidden="true">▾</span></button></div>'+
+  const note='<label class="nt"><span>Note</span><input type="text" maxlength="300" data-x="'+id+'" data-f="note" value="'+esc(c.notes[id]||"")+'" placeholder="'+(mode==="check"?"Where it felt tight, anything to watch…":"Where you felt it, pain, machine setting…")+'"></label>';
+  return '<li><div class="line"><input type="checkbox" data-tick="'+id+'"'+(done?' checked':'')+' aria-label="Done: '+esc(name)+'"><button type="button" class="exb" data-o="'+id+'" aria-expanded="'+op+'"><span class="pp">'+pp+'</span><span class="nm">'+esc(name)+'</span><span class="ds">'+(mode==="check"?"":n+' × '+rng+unit)+'</span><span class="car" aria-hidden="true">▾</span></button></div>'+
     '<div class="panel" data-p="'+id+'"'+(op?'':' hidden')+'><p class="cue">'+esc(cue)+'</p>'+up+lastH+'<div class="sets">'+sets+note+'</div></div></li>';
 }
 function renderSession(){
   const c=S.cur, t=prog().types[c.type];
   $("s-date").value=c.date;
-  $("s-types").innerHTML=prog().order.map(k=>'<button type="button" class="pick" data-type="'+k+'" aria-pressed="'+(k===c.type)+'">'+esc(prog().types[k].label)+'</button>').join("");
+  renderWeek();
+  $("s-types").innerHTML=allTypes().map(k=>'<button type="button" class="pick t-'+k+'" data-type="'+k+'" aria-pressed="'+(k===c.type)+'">'+esc(prog().types[k].label)+'</button>').join("");
   const sg=suggestion();
-  $("s-sugg").textContent=sg?"Next in the rotation: "+prog().types[sg.next].label+" (last: "+prog().types[sg.lastType].label+", "+dLabel(sg.lastDate)+")":"First session: start with "+prog().types[prog().order[0]].label+".";
+  $("s-sugg").textContent=c.type==="S"?"Rest day: 15 minutes of stretching. Tick each one as you go.":(prog().gymDays&&sg)?"Last gym session: "+prog().types[sg.lastType].label+", "+dLabel(sg.lastDate)+".":sg?"Next in the rotation: "+prog().types[sg.next].label+" (last: "+prog().types[sg.lastType].label+", "+dLabel(sg.lastDate)+")":"First session: start with "+prog().types[prog().order[0]].label+".";
   const fixed=(key,label)=>'<li><div class="line"><input type="checkbox" id="fx-'+key+'" data-tick="'+key+'"'+(c.done[key]?' checked':'')+'><label class="plain nm" for="fx-'+key+'">'+esc(label)+'</label></div></li>';
-  $("s-list").innerHTML=fixed("_warm","Warm-up · "+t.warm)+t.list.map(exHtml).join("")+(t.cardio?fixed("_cardio","Cardio · "+t.cardio):"");
+  $("s-list").className="list t-"+c.type;
+  $("s-list").innerHTML=(t.warm?fixed("_warm","Warm-up · "+t.warm):"")+t.list.map(exHtml).join("")+(t.cardio?fixed("_cardio","Cardio · "+t.cardio):"");
   $("s-dur").value=c.dur!==null?fmtN(c.dur):"";
   $("s-done").textContent=c.done._session?"Session done ✓ (tap to undo)":"✓ Mark session as done";
   $("s-done").className=c.done._session?"btn ghost":"btn";
 }
 
 /* ================= saving ================= */
-function changed(){S.dirty=true;setStat($("s-stat"),"Saving…");clearTimeout(S.t);S.t=setTimeout(save,1200)}
+function changed(){if(S.cur){const n=fileName(S.cur.date,S.cur.type);S.cache[n]={sha:S.cache[n]?S.cache[n].sha:null,data:JSON.parse(JSON.stringify(S.cur))};renderWeek()}S.dirty=true;setStat($("s-stat"),"Saving…");clearTimeout(S.t);S.t=setTimeout(save,1200)}
 async function save(){
   if(!S.cur) return;
   if(S.saving){S.again=true;return}
@@ -487,6 +556,7 @@ $("s-list").addEventListener("focusout",e=>{
 $("s-dur").addEventListener("input",e=>{const v=e.target.value===""?null:Number(e.target.value);S.cur.dur=(v!==null&&isFinite(v)&&v>=0)?Math.round(v):null;changed()});
 $("s-done").addEventListener("click",()=>{const c=S.cur;if(c.done._session)delete c.done._session;else c.done._session=true;renderSession();changed()});
 $("s-date").addEventListener("change",e=>{if(/^\d{4}-\d{2}-\d{2}$/.test(e.target.value))openSession(e.target.value,S.cur.type)});
+$("s-week").addEventListener("click",e=>{const b=e.target.closest("[data-wd]");if(!b)return;const d=b.dataset.wd,t=b.dataset.wt||pickType(d);openSession(d,t)});
 $("s-types").addEventListener("click",e=>{const b=e.target.closest("[data-type]");if(b)openSession(S.cur.date,b.dataset.type)});
 
 /* ================= render: history ================= */
@@ -496,9 +566,10 @@ function renderHistory(){
   $("h-list").innerHTML=names.map(n=>{
     const m=n.match(NAME_RE), t=prog().types[m[2]]; if(!t) return "";
     const x=normalize(S.cache[n].data,m[1],m[2]);
+    if(m[2]==="S"){const k=t.list.filter(ex=>x.done[ex[0]]).length;return '<div class="hr"><span class="hd">'+dLabel(m[1])+'</span><span class="pp t-S">Stretching</span><span class="hs">'+k+' / '+t.list.length+' stretches'+(x.dur!==null?" · "+fmtN(x.dur)+" min":"")+'</span><button type="button" class="btn link" data-open="'+n+'">Open</button></div>'}
     const parts=t.list.filter(ex=>(ex[6]==="kg")&&x.sets[ex[0]]&&x.sets[ex[0]].some(s=>s.w!==null)).slice(0,3).map(ex=>{const best=x.sets[ex[0]].filter(s=>s.w!==null).sort((a,b)=>b.w-a.w||(b.r||0)-(a.r||0))[0];return esc(ex[2].split(" (")[0])+" "+setTxt(best,"kg")});
     const extra=(x.dur!==null?" · "+fmtN(x.dur)+" min":"")+(Object.keys(x.notes).length?" · notes":"")+(x.done._session?" · done":"");
-    return '<div class="hr"><span class="hd">'+dLabel(m[1])+'</span><span class="pp">'+esc(t.label)+'</span><span class="hs">'+(parts.join(" · ")||"—")+extra+'</span><button type="button" class="btn link" data-open="'+n+'">Open</button></div>';
+    return '<div class="hr"><span class="hd">'+dLabel(m[1])+'</span><span class="pp t-'+m[2]+'">'+esc(t.label)+'</span><span class="hs">'+(parts.join(" · ")||"—")+extra+'</span><button type="button" class="btn link" data-open="'+n+'">Open</button></div>';
   }).join("");
 }
 $("h-list").addEventListener("click",e=>{const b=e.target.closest("[data-open]");if(!b)return;const m=b.dataset.open.match(NAME_RE);openSession(m[1],m[2]);showView("session")});
